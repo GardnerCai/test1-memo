@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>备忘录</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary: #D4943A;
+            --primary-hover: #C0832E;
+            --primary-light: rgba(212, 148, 58, 0.12);
+            --primary-glow: rgba(212, 148, 58, 0.25);
+            --bg: #FDF8F0;
+            --card: #FFFFFF;
+            --text: #2D2418;
+            --text-secondary: #7A6B5A;
+            --text-muted: #A89882;
+            --border: #E8DFD2;
+            --border-focus: #D4943A;
+            --shadow: 0 2px 12px rgba(45, 36, 24, 0.06);
+            --shadow-hover: 0 6px 24px rgba(45, 36, 24, 0.1);
+            --shadow-card: 0 1px 8px rgba(45, 36, 24, 0.05);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 8px;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --cat-work: #3B82F6;
+            --cat-life: #10B981;
+            --cat-study: #8B5CF6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .bg-decoration {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .bg-decoration::before {
+            content: ''; position: absolute; top: -20%; right: -10%;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+            border-radius: 50%; animation: floatBlob 20s ease-in-out infinite;
+        }
+        .bg-decoration::after {
+            content: ''; position: absolute; bottom: -10%; left: -5%;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(212,148,58,0.1) 0%, transparent 70%);
+            border-radius: 50%; animation: floatBlob 25s ease-in-out infinite reverse;
+        }
+        @keyframes floatBlob {
+            0%,100% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(30px,-30px) scale(1.05); }
+            66% { transform: translate(-20px,20px) scale(0.95); }
+        }
+
+        .app-container {
+            position: relative; z-index: 1;
+            max-width: 860px; margin: 0 auto;
+            padding: 48px 24px 80px;
+        }
+
+        .header {
+            text-align: center; margin-bottom: 36px;
+        }
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.75rem; font-weight: 700;
+            color: var(--text); letter-spacing: -0.02em; margin-bottom: 6px;
+        }
+        .header .subtitle {
+            font-size: 0.875rem; color: var(--text-muted); font-weight: 300;
+        }
+
+        .toolbar {
+            display: flex; gap: 12px; align-items: center; margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .search-bar {
+            position: relative; flex: 1; min-width: 200px;
+        }
+        .search-bar .search-icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: var(--text-muted); pointer-events: none;
+        }
+        .search-bar input {
+            width: 100%; padding: 11px 16px 11px 42px;
+            border: 2px solid var(--border); border-radius: var(--radius-sm);
+            font-size: 0.875rem; font-family: inherit; color: var(--text);
+            background: var(--card); transition: var(--transition); outline: none;
+        }
+        .search-bar input::placeholder { color: var(--text-muted); }
+        .search-bar input:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+        .toolbar-actions {
+            display: flex; gap: 8px; align-items: center;
+        }
+        .toolbar-btn {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 9px 14px; border: 2px solid var(--border);
+            border-radius: var(--radius-xs); background: var(--card);
+            color: var(--text-secondary); font-size: 0.8125rem;
+            font-weight: 500; font-family: inherit; cursor: pointer;
+            transition: var(--transition); white-space: nowrap;
+        }
+        .toolbar-btn:hover { border-color: var(--text-muted); background: var(--bg); }
+        .toolbar-btn.danger:hover { border-color: #FCA5A5; color: #DC2626; background: #FEF2F2; }
+        .toolbar-btn svg { width: 15px; height: 15px; }
+
+        .filter-row {
+            display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-tab {
+            padding: 6px 16px; border: 2px solid var(--border);
+            border-radius: 20px; background: var(--card);
+            color: var(--text-secondary); font-size: 0.8125rem;
+            font-weight: 500; font-family: inherit; cursor: pointer;
+            transition: var(--transition);
+        }
+        .filter-tab:hover { border-color: var(--text-muted); }
+        .filter-tab.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+        .filter-tab.cat-work.active { border-color: var(--cat-work); color: var(--cat-work); background: rgba(59,130,246,0.1); }
+        .filter-tab.cat-life.active { border-color: var(--cat-life); color: var(--cat-life); background: rgba(16,185,129,0.1); }
+        .filter-tab.cat-study.active { border-color: var(--cat-study); color: var(--cat-study); background: rgba(139,92,246,0.1); }
+
+        .add-section {
+            background: var(--card); border-radius: var(--radius);
+            box-shadow: var(--shadow); padding: 24px;
+            margin-bottom: 28px; transition: var(--transition);
+        }
+        .add-section:focus-within { box-shadow: var(--shadow-hover); }
+        .add-section .section-label {
+            font-size: 0.8125rem; font-weight: 600;
+            color: var(--text-secondary); margin-bottom: 14px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .add-section .section-label svg { width: 16px; height: 16px; color: var(--primary); }
+
+        .input-group { display: flex; flex-direction: column; gap: 10px; }
+        .input-group input, .input-group textarea {
+            width: 100%; padding: 11px 14px;
+            border: 2px solid var(--border); border-radius: var(--radius-sm);
+            font-size: 0.9375rem; font-family: inherit; color: var(--text);
+            background: var(--bg); transition: var(--transition); outline: none; resize: none;
+        }
+        .input-group input::placeholder, .input-group textarea::placeholder { color: var(--text-muted); }
+        .input-group input:focus, .input-group textarea:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--primary-light); background: #FFF;
+        }
+        .input-group textarea { min-height: 72px; line-height: 1.6; }
+
+        .meta-row {
+            display: flex; gap: 10px; align-items: center;
+            flex-wrap: wrap; margin-top: 4px;
+        }
+        .meta-row .field-label {
+            font-size: 0.75rem; color: var(--text-muted); margin-right: 2px;
+        }
+        .cat-select {
+            padding: 6px 12px; border: 2px solid var(--border);
+            border-radius: var(--radius-xs); font-size: 0.8125rem;
+            font-family: inherit; color: var(--text); background: var(--bg);
+            cursor: pointer; outline: none; transition: var(--transition);
+            -webkit-appearance: none; appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A89882' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 10px center;
+            padding-right: 30px;
+        }
+        .cat-select:focus { border-color: var(--border-focus); }
+
+        .color-picker-inline {
+            display: flex; align-items: center; gap: 5px;
+        }
+        .color-dot {
+            width: 18px; height: 18px; border-radius: 50%;
+            border: 2px solid var(--border); cursor: pointer;
+            transition: var(--transition); flex-shrink: 0;
+        }
+        .color-dot:hover { transform: scale(1.15); }
+        .color-dot.selected {
+            border-color: var(--text);
+            box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--text);
+            transform: scale(1.1);
+        }
+        .color-dot.none-dot {
+            background: var(--card); position: relative; overflow: hidden;
+        }
+        .color-dot.none-dot::after {
+            content: ''; position: absolute; top: 50%; left: -1px;
+            width: calc(100% + 2px); height: 2px;
+            background: #DC2626; transform: rotate(-45deg);
+        }
+
+        .add-actions {
+            display: flex; justify-content: flex-end; margin-top: 8px;
+        }
+        .btn-primary {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 10px 24px; border: none; border-radius: var(--radius-xs);
+            background: var(--primary); color: #FFF;
+            font-size: 0.875rem; font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: var(--transition);
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover); transform: translateY(-1px);
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary svg { width: 16px; height: 16px; }
+
+        .memo-count {
+            font-size: 0.8125rem; color: var(--text-muted);
+            margin-bottom: 16px; font-weight: 400;
+        }
+
+        .memo-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+        }
+
+        .memo-card {
+            background: var(--card); border-radius: var(--radius);
+            box-shadow: var(--shadow-card); padding: 18px;
+            transition: var(--transition); animation: cardIn 0.35s ease-out both;
+            position: relative; overflow: hidden;
+            border-top: 3px solid transparent;
+        }
+        .memo-card.cat-work { border-top-color: var(--cat-work); }
+        .memo-card.cat-life { border-top-color: var(--cat-life); }
+        .memo-card.cat-study { border-top-color: var(--cat-study); }
+        .memo-card.starred { background: #FFFDF7; }
+
+        .memo-card:hover {
+            box-shadow: var(--shadow-hover); transform: translateY(-2px);
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .memo-card.removing { animation: cardOut 0.3s ease-in forwards; }
+        @keyframes cardOut {
+            to { opacity: 0; transform: scale(0.95) translateY(-8px); }
+        }
+
+        .card-top {
+            display: flex; justify-content: space-between;
+            align-items: flex-start; margin-bottom: 8px;
+        }
+        .card-title-area {
+            display: flex; align-items: center; gap: 6px;
+            flex: 1; min-width: 0; margin-right: 6px;
+        }
+        .card-color-dot {
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+        }
+        .card-title {
+            font-size: 0.9375rem; font-weight: 600; color: var(--text);
+            line-height: 1.4; word-break: break-word; min-width: 0;
+        }
+        .card-actions {
+            display: flex; gap: 2px; opacity: 0;
+            transition: var(--transition); flex-shrink: 0;
+        }
+        .memo-card:hover .card-actions { opacity: 1; }
+
+        .card-action-btn {
+            width: 28px; height: 28px; border: none; border-radius: 6px;
+            background: transparent; color: var(--text-muted); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: var(--transition);
+        }
+        .card-action-btn:hover { background: var(--primary-light); color: var(--primary); }
+        .card-action-btn.star-btn { color: var(--text-muted); }
+        .card-action-btn.star-btn.active { color: #F59E0B; }
+        .card-action-btn.star-btn:hover { background: rgba(245,158,11,0.1); color: #F59E0B; }
+        .card-action-btn.delete-btn:hover { background: #FEE2E2; color: #DC2626; }
+        .card-action-btn svg { width: 14px; height: 14px; }
+
+        .card-content {
+            font-size: 0.8125rem; color: var(--text-secondary);
+            line-height: 1.6; margin-bottom: 10px; word-break: break-word;
+            display: -webkit-box; -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .card-footer {
+            display: flex; justify-content: space-between;
+            align-items: center; gap: 8px;
+        }
+        .card-time {
+            font-size: 0.6875rem; color: var(--text-muted);
+            display: flex; align-items: center; gap: 3px;
+        }
+        .card-time svg { width: 11px; height: 11px; }
+        .card-cat-badge {
+            font-size: 0.6875rem; font-weight: 500;
+            padding: 2px 8px; border-radius: 10px;
+            white-space: nowrap;
+        }
+        .card-cat-badge.work { background: rgba(59,130,246,0.1); color: var(--cat-work); }
+        .card-cat-badge.life { background: rgba(16,185,129,0.1); color: var(--cat-life); }
+        .card-cat-badge.study { background: rgba(139,92,246,0.1); color: var(--cat-study); }
+
+        .empty-state {
+            text-align: center; padding: 64px 20px; grid-column: 1 / -1;
+        }
+        .empty-state .empty-icon {
+            width: 72px; height: 72px; margin: 0 auto 16px;
+            background: var(--primary-light); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--primary);
+        }
+        .empty-state .empty-icon svg { width: 32px; height: 32px; }
+        .empty-state h3 { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+        .empty-state p { font-size: 0.8125rem; color: var(--text-muted); font-weight: 300; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(45,36,24,0.4); backdrop-filter: blur(4px);
+            z-index: 1000; display: none; align-items: center;
+            justify-content: center; padding: 20px;
+        }
+        .modal-overlay.show { display: flex; animation: overlayIn 0.2s ease-out; }
+        @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal {
+            background: var(--card); border-radius: var(--radius);
+            box-shadow: 0 20px 60px rgba(45,36,24,0.15);
+            width: 100%; max-width: 520px; padding: 28px;
+            animation: modalIn 0.25s ease-out;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal .modal-title {
+            font-size: 1.0625rem; font-weight: 600; color: var(--text);
+            margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+        }
+        .modal .modal-title svg { width: 20px; height: 20px; color: var(--primary); }
+        .modal .input-group { margin-bottom: 16px; }
+        .modal .meta-row { margin-bottom: 16px; }
+        .modal .modal-actions {
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+
+        .btn-secondary {
+            padding: 10px 20px; border: 2px solid var(--border);
+            border-radius: var(--radius-xs); background: transparent;
+            color: var(--text-secondary); font-size: 0.875rem;
+            font-weight: 500; font-family: inherit; cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-secondary:hover { border-color: var(--text-muted); background: var(--bg); }
+
+        .confirm-modal .modal { max-width: 380px; text-align: center; }
+        .confirm-modal .confirm-icon {
+            width: 52px; height: 52px; margin: 0 auto 14px;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center;
+        }
+        .confirm-modal .confirm-icon.warn { background: #FEF3C7; color: #D97706; }
+        .confirm-modal .confirm-icon.danger { background: #FEE2E2; color: #DC2626; }
+        .confirm-modal .confirm-icon svg { width: 24px; height: 24px; }
+        .confirm-modal h3 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+        .confirm-modal p { font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: 22px; }
+        .confirm-modal .modal-actions { justify-content: center; }
+
+        .btn-danger {
+            padding: 10px 24px; border: none; border-radius: var(--radius-xs);
+            background: #DC2626; color: #FFF; font-size: 0.875rem;
+            font-weight: 600; font-family: inherit; cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-danger:hover { background: #B91C1C; transform: translateY(-1px); }
+
+        .toast {
+            position: fixed; top: 24px; right: 24px;
+            padding: 12px 18px; border-radius: var(--radius-sm);
+            font-size: 0.8125rem; font-weight: 500; font-family: inherit;
+            z-index: 2000; transform: translateX(120%);
+            transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+            display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success { background: #059669; color: #FFF; }
+        .toast.error { background: #DC2626; color: #FFF; }
+        .toast svg { width: 16px; height: 16px; }
+
+        @media (max-width: 640px) {
+            .app-container { padding: 24px 14px 60px; }
+            .header h1 { font-size: 2rem; }
+            .header { margin-bottom: 24px; }
+            .toolbar { gap: 8px; }
+            .search-bar { min-width: 0; flex-basis: 100%; order: 1; }
+            .toolbar-actions { width: 100%; justify-content: flex-end; }
+            .filter-row { gap: 6px; margin-bottom: 18px; }
+            .filter-tab { padding: 5px 12px; font-size: 0.75rem; }
+            .memo-grid { grid-template-columns: 1fr; gap: 10px; }
+            .add-section { padding: 18px; }
+            .memo-card { padding: 14px; }
+            .memo-card .card-actions { opacity: 1; }
+            .modal { padding: 22px; }
+            .meta-row { gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-decoration"></div>
+    <div class="app-container">
+        <div class="header">
+            <h1>Memo</h1>
+            <div class="subtitle" id="currentDate"></div>
+        </div>
+
+        <div class="toolbar">
+            <div class="search-bar">
+                <i data-lucide="search" class="search-icon" style="width:16px;height:16px;"></i>
+                <input type="text" id="searchInput" placeholder="搜索标题或内容..." autocomplete="off">
+            </div>
+            <div class="toolbar-actions">
+                <button class="toolbar-btn danger" id="clearAllBtn">
+                    <i data-lucide="trash"></i>
+                    <span>清空</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="filter-row" id="filterRow">
+            <button class="filter-tab active" data-filter="all">全部</button>
+            <button class="filter-tab cat-work" data-filter="work">工作</button>
+            <button class="filter-tab cat-life" data-filter="life">生活</button>
+            <button class="filter-tab cat-study" data-filter="study">学习</button>
+            <button class="filter-tab" data-filter="starred">星标</button>
+        </div>
+
+        <div class="add-section">
+            <div class="section-label">
+                <i data-lucide="pen-line"></i>
+                <span>新建备忘录</span>
+            </div>
+            <div class="input-group">
+                <input type="text" id="titleInput" placeholder="标题" autocomplete="off">
+                <textarea id="contentInput" placeholder="写点什么..." rows="3"></textarea>
+            </div>
+            <div class="meta-row">
+                <span class="field-label">分类</span>
+                <select class="cat-select" id="addCategory">
+                    <option value="">无分类</option>
+                    <option value="work">工作</option>
+                    <option value="life">生活</option>
+                    <option value="study">学习</option>
+                </select>
+                <span class="field-label" style="margin-left:6px">颜色</span>
+                <div class="color-picker-inline" id="addColorPicker"></div>
+            </div>
+            <div class="add-actions">
+                <button class="btn-primary" id="addBtn">
+                    <i data-lucide="plus"></i>
+                    <span>保存</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="memo-count" id="memoCount"></div>
+        <div class="memo-grid" id="memoGrid"></div>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <div class="modal-title">
+                <i data-lucide="edit-3"></i>
+                <span>编辑备忘录</span>
+            </div>
+            <div class="input-group">
+                <input type="text" id="editTitleInput" placeholder="标题" autocomplete="off">
+                <textarea id="editContentInput" placeholder="写点什么..." rows="5"></textarea>
+            </div>
+            <div class="meta-row">
+                <span class="field-label">分类</span>
+                <select class="cat-select" id="editCategory">
+                    <option value="">无分类</option>
+                    <option value="work">工作</option>
+                    <option value="life">生活</option>
+                    <option value="study">学习</option>
+                </select>
+                <span class="field-label" style="margin-left:6px">颜色</span>
+                <div class="color-picker-inline" id="editColorPicker"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="editCancelBtn">取消</button>
+                <button class="btn-primary" id="editSaveBtn">
+                    <i data-lucide="check"></i>
+                    <span>保存</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay confirm-modal" id="deleteModal">
+        <div class="modal">
+            <div class="confirm-icon danger">
+                <i data-lucide="trash-2"></i>
+            </div>
+            <h3>确认删除</h3>
+            <p>删除后将无法恢复，确定要删除这条备忘录吗？</p>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="deleteCancelBtn">取消</button>
+                <button class="btn-danger" id="deleteConfirmBtn">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay confirm-modal" id="clearModal">
+        <div class="modal">
+            <div class="confirm-icon warn">
+                <i data-lucide="alert-triangle"></i>
+            </div>
+            <h3>确认清空</h3>
+            <p>将删除所有备忘录，此操作不可恢复！</p>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="clearCancelBtn">取消</button>
+                <button class="btn-danger" id="clearConfirmBtn">确认清空</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <i data-lucide="check-circle"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const TAG_COLORS = [
+            { value: '', label: '无' },
+            { value: '#EF4444', label: '红色' },
+            { value: '#F59E0B', label: '琥珀' },
+            { value: '#10B981', label: '绿色' },
+            { value: '#3B82F6', label: '蓝色' },
+            { value: '#8B5CF6', label: '紫色' },
+            { value: '#EC4899', label: '粉色' },
+            { value: '#6B7280', label: '灰色' },
+        ];
+
+        const CAT_MAP = {
+            work: { label: '工作', cls: 'work' },
+            life: { label: '生活', cls: 'life' },
+            study: { label: '学习', cls: 'study' },
+        };
+
+        let memos = [];
+        let editingId = null;
+        let deletingId = null;
+        let addSelectedColor = '';
+        let editSelectedColor = '';
+        let currentFilter = 'all';
+
+        const searchInput = document.getElementById('searchInput');
+        const titleInput = document.getElementById('titleInput');
+        const contentInput = document.getElementById('contentInput');
+        const addCategory = document.getElementById('addCategory');
+        const addBtn = document.getElementById('addBtn');
+        const memoGrid = document.getElementById('memoGrid');
+        const memoCount = document.getElementById('memoCount');
+        const currentDate = document.getElementById('currentDate');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+
+        const editModal = document.getElementById('editModal');
+        const editTitleInput = document.getElementById('editTitleInput');
+        const editContentInput = document.getElementById('editContentInput');
+        const editCategory = document.getElementById('editCategory');
+        const editSaveBtn = document.getElementById('editSaveBtn');
+        const editCancelBtn = document.getElementById('editCancelBtn');
+
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
+        const deleteCancelBtn = document.getElementById('deleteCancelBtn');
+
+        const clearModal = document.getElementById('clearModal');
+        const clearConfirmBtn = document.getElementById('clearConfirmBtn');
+        const clearCancelBtn = document.getElementById('clearCancelBtn');
+
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+        const filterTabs = document.querySelectorAll('.filter-tab');
+
+        function buildColorPicker(containerId, selectedColor, onSelect) {
+            const container = document.getElementById(containerId);
+            container.querySelectorAll('.color-dot').forEach(d => d.remove());
+            TAG_COLORS.forEach(c => {
+                const dot = document.createElement('div');
+                dot.className = 'color-dot' + (c.value === '' ? ' none-dot' : '') + (c.value === selectedColor ? ' selected' : '');
+                if (c.value) { dot.style.background = c.value; dot.style.borderColor = c.value; }
+                dot.title = c.label;
+                dot.addEventListener('click', () => {
+                    container.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+                    dot.classList.add('selected');
+                    onSelect(c.value);
+                });
+                container.appendChild(dot);
+            });
+        }
+
+        function initAddColorPicker() {
+            addSelectedColor = '';
+            buildColorPicker('addColorPicker', '', v => { addSelectedColor = v; });
+        }
+        function initEditColorPicker(color) {
+            editSelectedColor = color || '';
+            buildColorPicker('editColorPicker', editSelectedColor, v => { editSelectedColor = v; });
+        }
+
+        function setDate() {
+            const now = new Date();
+            currentDate.textContent = now.toLocaleDateString('zh-CN', {
+                year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+            });
+        }
+
+        function showToast(message, type = 'success') {
+            toastText.textContent = message;
+            toast.className = `toast ${type}`;
+            const icon = toast.querySelector('svg');
+            if (icon) icon.remove();
+            const iconName = type === 'success' ? 'check-circle' : 'alert-circle';
+            const iconEl = document.createElement('i');
+            iconEl.setAttribute('data-lucide', iconName);
+            iconEl.style.width = '16px'; iconEl.style.height = '16px';
+            toast.insertBefore(iconEl, toastText);
+            lucide.createIcons();
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        async function fetchMemos() {
+            try {
+                const res = await fetch('/api/memos');
+                memos = await res.json();
+                render();
+            } catch (e) {
+                showToast('加载失败，请刷新重试', 'error');
+            }
+        }
+
+        async function addMemo() {
+            const title = titleInput.value.trim();
+            const content = contentInput.value.trim();
+            if (!title) { titleInput.focus(); return; }
+            try {
+                const res = await fetch('/api/memos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title, content,
+                        color: addSelectedColor,
+                        category: addCategory.value,
+                    }),
+                });
+                if (res.ok) {
+                    titleInput.value = ''; contentInput.value = '';
+                    addCategory.value = '';
+                    initAddColorPicker();
+                    showToast('备忘录已保存');
+                    await fetchMemos();
+                }
+            } catch (e) { showToast('保存失败', 'error'); }
+        }
+
+        function openEditModal(id) {
+            const memo = memos.find(m => m.id === id);
+            if (!memo) return;
+            editingId = id;
+            editTitleInput.value = memo.title;
+            editContentInput.value = memo.content;
+            editCategory.value = memo.category || '';
+            initEditColorPicker(memo.color || '');
+            editModal.classList.add('show');
+            setTimeout(() => editTitleInput.focus(), 100);
+        }
+
+        function closeEditModal() {
+            editModal.classList.remove('show');
+            editingId = null;
+        }
+
+        async function saveEdit() {
+            if (!editingId) return;
+            const title = editTitleInput.value.trim();
+            const content = editContentInput.value.trim();
+            if (!title) { editTitleInput.focus(); return; }
+            try {
+                const res = await fetch(`/api/memos/${editingId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title, content,
+                        color: editSelectedColor,
+                        category: editCategory.value,
+                    }),
+                });
+                if (res.ok) {
+                    closeEditModal();
+                    showToast('备忘录已更新');
+                    await fetchMemos();
+                }
+            } catch (e) { showToast('更新失败', 'error'); }
+        }
+
+        async function toggleStar(id) {
+            const memo = memos.find(m => m.id === id);
+            if (!memo) return;
+            const newStar = memo.starred ? 0 : 1;
+            try {
+                const res = await fetch(`/api/memos/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ starred: newStar }),
+                });
+                if (res.ok) await fetchMemos();
+            } catch (e) { showToast('操作失败', 'error'); }
+        }
+
+        function openDeleteModal(id) {
+            deletingId = id;
+            deleteModal.classList.add('show');
+        }
+        function closeDeleteModal() {
+            deleteModal.classList.remove('show');
+            deletingId = null;
+        }
+
+        async function confirmDelete() {
+            if (!deletingId) return;
+            const card = document.querySelector(`[data-id="${deletingId}"]`);
+            try {
+                const res = await fetch(`/api/memos/${deletingId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    closeDeleteModal();
+                    if (card) {
+                        card.classList.add('removing');
+                        setTimeout(() => fetchMemos(), 300);
+                    } else { await fetchMemos(); }
+                    showToast('备忘录已删除');
+                }
+            } catch (e) { showToast('删除失败', 'error'); }
+        }
+
+        function openClearModal() {
+            if (memos.length === 0) { showToast('没有可清空的备忘录', 'error'); return; }
+            clearModal.classList.add('show');
+        }
+        function closeClearModal() { clearModal.classList.remove('show'); }
+
+        async function confirmClear() {
+            try {
+                const res = await fetch('/api/memos', { method: 'DELETE' });
+                if (res.ok) {
+                    closeClearModal();
+                    showToast('已清空所有备忘录');
+                    await fetchMemos();
+                }
+            } catch (e) { showToast('清空失败', 'error'); }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            try {
+                const date = new Date(timeStr + 'Z');
+                const now = new Date();
+                const diffMs = now - date;
+                const diffMin = Math.floor(diffMs / 60000);
+                if (diffMin < 1) return '刚刚';
+                if (diffMin < 60) return `${diffMin} 分钟前`;
+                const diffHour = Math.floor(diffMin / 60);
+                if (diffHour < 24) return `${diffHour} 小时前`;
+                const diffDay = Math.floor(diffHour / 24);
+                if (diffDay < 7) return `${diffDay} 天前`;
+                return date.toLocaleDateString('zh-CN', {
+                    month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit',
+                });
+            } catch { return timeStr; }
+        }
+
+        function formatCreatedTime(timeStr) {
+            if (!timeStr) return '';
+            try {
+                const date = new Date(timeStr + 'Z');
+                return date.toLocaleDateString('zh-CN', {
+                    month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit',
+                });
+            } catch { return timeStr; }
+        }
+
+        function render() {
+            const keyword = searchInput.value.trim().toLowerCase();
+            let filtered = memos;
+
+            if (currentFilter === 'starred') {
+                filtered = filtered.filter(m => m.starred);
+            } else if (currentFilter !== 'all') {
+                filtered = filtered.filter(m => m.category === currentFilter);
+            }
+
+            if (keyword) {
+                filtered = filtered.filter(m =>
+                    m.title.toLowerCase().includes(keyword) ||
+                    m.content.toLowerCase().includes(keyword)
+                );
+            }
+
+            const starredCount = memos.filter(m => m.starred).length;
+            memoCount.textContent = `共 ${memos.length} 条备忘录${starredCount > 0 ? '，' + starredCount + ' 条星标' : ''}`;
+
+            if (filtered.length === 0) {
+                const isSearch = keyword.length > 0;
+                const isFilter = currentFilter !== 'all';
+                let emptyTitle = '还没有备忘录';
+                let emptyDesc = '点击上方新建，记录你的第一条备忘录';
+                if (isSearch) { emptyTitle = '未找到匹配结果'; emptyDesc = '试试其他关键词吧'; }
+                else if (isFilter && currentFilter === 'starred') { emptyTitle = '没有星标备忘录'; emptyDesc = '点击星标图标置顶重要备忘录'; }
+                else if (isFilter) { emptyTitle = '该分类下暂无备忘录'; emptyDesc = '试试其他分类或新建一条'; }
+
+                memoGrid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i data-lucide="${isSearch ? 'search-x' : 'notebook-pen'}" style="width:32px;height:32px;"></i>
+                        </div>
+                        <h3>${emptyTitle}</h3>
+                        <p>${emptyDesc}</p>
+                    </div>`;
+            } else {
+                memoGrid.innerHTML = filtered.map((memo, i) => {
+                    const cat = memo.category || '';
+                    const catInfo = CAT_MAP[cat];
+                    const colorDot = memo.color ? `<div class="card-color-dot" style="background:${memo.color}"></div>` : '';
+                    const catBadge = catInfo ? `<span class="card-cat-badge ${catInfo.cls}">${catInfo.label}</span>` : '';
+                    const starClass = memo.starred ? 'active' : '';
+                    const starFill = memo.starred ? 'fill="currentColor"' : '';
+
+                    return `
+                    <div class="memo-card${cat ? ' cat-' + cat : ''}${memo.starred ? ' starred' : ''}" data-id="${memo.id}" style="animation-delay:${i * 0.04}s">
+                        <div class="card-top">
+                            <div class="card-title-area">
+                                ${colorDot}
+                                <div class="card-title">${escapeHtml(memo.title)}</div>
+                            </div>
+                            <div class="card-actions">
+                                <button class="card-action-btn star-btn ${starClass}" onclick="toggleStar(${memo.id})" title="${memo.starred ? '取消星标' : '星标置顶'}">
+                                    <i data-lucide="star" ${starFill} style="width:14px;height:14px;"></i>
+                                </button>
+                                <button class="card-action-btn" onclick="openEditModal(${memo.id})" title="编辑">
+                                    <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                                </button>
+                                <button class="card-action-btn delete-btn" onclick="openDeleteModal(${memo.id})" title="删除">
+                                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        ${memo.content ? `<div class="card-content">${escapeHtml(memo.content)}</div>` : ''}
+                        <div class="card-footer">
+                            <div class="card-time">
+                                <i data-lucide="clock" style="width:11px;height:11px;"></i>
+                                ${formatCreatedTime(memo.created_at)}
+                            </div>
+                            ${catBadge}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        addBtn.addEventListener('click', addMemo);
+        titleInput.addEventListener('keypress', e => {
+            if (e.key === 'Enter') { e.preventDefault(); contentInput.focus(); }
+        });
+        contentInput.addEventListener('keypress', e => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addMemo();
+        });
+        searchInput.addEventListener('input', render);
+
+        filterTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                filterTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentFilter = tab.dataset.filter;
+                render();
+            });
+        });
+
+        editSaveBtn.addEventListener('click', saveEdit);
+        editCancelBtn.addEventListener('click', closeEditModal);
+        editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
+
+        deleteConfirmBtn.addEventListener('click', confirmDelete);
+        deleteCancelBtn.addEventListener('click', closeDeleteModal);
+        deleteModal.addEventListener('click', e => { if (e.target === deleteModal) closeDeleteModal(); });
+
+        clearAllBtn.addEventListener('click', openClearModal);
+        clearConfirmBtn.addEventListener('click', confirmClear);
+        clearCancelBtn.addEventListener('click', closeClearModal);
+        clearModal.addEventListener('click', e => { if (e.target === clearModal) closeClearModal(); });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeEditModal(); closeDeleteModal(); closeClearModal(); }
+        });
+
+        setDate();
+        initAddColorPicker();
+        fetchMemos();
+    </script>
+</body>
+</html>
